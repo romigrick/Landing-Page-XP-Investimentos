@@ -3,6 +3,7 @@ import logo from './assets/logo-horizontal-xp-preto.png'
 import logoBranca from './assets/logo-horizontal-xp-branca.png'
 import logoInside from './assets/inside_branca.png'
 import fotoLuiz from './assets/luiz.jpg'
+import ReactPixel from 'react-facebook-pixel';
 /* ─── CONFIG ───────────────────────────────────────── */
 const WA = import.meta.env.VITE_WA;
 const MAIL = import.meta.env.VITE_MAIL;
@@ -132,7 +133,7 @@ function Hero() {
 
             <div className="items-center justify-center opacity-0 anim-up d1 mb-5">
               <h1 className="font-serif font-normal text-center text-white leading-[1.1]" style={{ fontSize: 'clamp(2.4rem,6.5vw,4.2rem)' }}>
-                Consultoria para quem<br />
+                Assessoria para quem<br />
                 já construiu patrimônio<br />
                 <span className="shimmer-text">— e quer proteger</span><br />
                 <span className="shimmer-text">e crescer com estratégia.</span>
@@ -473,12 +474,35 @@ function Contato() {
   const [sent, setSent] = useState(false)
   const set = (k, v) => setForm(p => ({ ...p, [k]: v }))
 
+  const handleConversion = (eventName) => {
+    if (window.fbq) {
+      window.fbq('track', eventName);
+    }
+    
+    // Agora estamos enviando email, telefone e nome para o seu PHP
+    fetch('https://luizschuchowsky.insd.me/capi.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
+        event_name: eventName,
+        email: form.email,
+        tel: form.tel,
+        nome: form.nome
+      }),
+    }).catch(error => console.error('Erro CAPI:', error));
+  };
+
   const patrimonios = ['R$ 300 mil – R$ 500 mil', 'R$ 500 mil – R$ 1 milhão', 'R$ 1 milhão – R$ 3 milhões', 'Acima de R$ 3 milhões']
   const objetivos = ['Proteção patrimonial', 'Crescimento da carteira', 'Planejamento sucessório', 'Revisão da estratégia', 'Internacional']
 
   const buildWA = () => `Olá Luiz!\n\nMe chamo *${form.nome}*.\n📧 ${form.email}\n📱 ${form.tel}\n💰 Patrimônio: ${form.patrimonio}\n🎯 Objetivo: ${form.objetivo}\n\n${form.msg || 'Gostaria de agendar um diagnóstico patrimonial.'}`
-  const sendWA = () => { window.open(wa(buildWA()), '_blank'); setSent(true) }
+  const sendWA = () => {
+    handleConversion('Lead');
+    window.open(wa(buildWA()),'_blank');
+    setSent(true)
+  }
   const sendEmail = () => {
+    handleConversion('Lead');
     const body = `Nome: ${form.nome}\nE-mail: ${form.email}\nTelefone: ${form.tel}\nPatrimônio: ${form.patrimonio}\nObjetivo: ${form.objetivo}\n\n${form.msg}`
     window.open(`mailto:${MAIL}?subject=Diagnóstico Patrimonial – ${form.nome}&body=${encodeURIComponent(body)}`)
     setSent(true)
@@ -717,7 +741,19 @@ function Fab() {
 }
 
 /* ─── APP ───────────────────────────────────────────── */
-export default function App() {
+export default function App() {useEffect(() => {
+    // Opções de configuração
+    const options = {
+      autoConfig: true, // Configura automaticamente o rastreamento
+      debug: false,     // Mude para true se quiser ver os logs no console durante o desenvolvimento
+    };
+
+    // Inicializa o Pixel com o SEU ID
+    ReactPixel.init('1294001762818942', null, options);
+
+    // Dispara o evento de PageView (Visualização de Página)
+    ReactPixel.pageView();
+  }, []);
   useReveal()
   return (
     <>
